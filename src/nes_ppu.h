@@ -52,6 +52,7 @@ public:
     u8  debug_mask() const { return m_mask; }
     u16 debug_v() const { return m_v; }
     u8  debug_nt_byte(u16 nt_addr) { return nt_read(nt_addr); }
+    const std::array<u8, 4096>& nametables_raw() const { return m_nametables; }
 
 private:
     Bus*    m_bus = nullptr;

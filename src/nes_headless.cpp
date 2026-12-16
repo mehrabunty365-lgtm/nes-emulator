@@ -118,7 +118,7 @@ int main(int argc, char** argv) {
     int frames = 60;
     std::string screenshot, wav_path, dump_ram, stats_flag, save_state_path,
                 load_state_path, trace_path, hash_flag, buttons, cheat_file, press,
-                shot_dir, dump_vram;
+                shot_dir, dump_vram, dump_nt, dump_wram;
     int shot_every = 0;
     std::vector<std::string> cheat_codes;
     bool state_test = false;
@@ -137,6 +137,8 @@ int main(int argc, char** argv) {
         else if (a == "--wav") wav_path = next();
         else if (a == "--dump-ram") dump_ram = next();
         else if (a == "--dump-vram") dump_vram = next();
+        else if (a == "--dump-nt") dump_nt = next();     // raw PPU VRAM $2000-$2FFF
+        else if (a == "--dump-wram") dump_wram = next(); // cart WRAM $6000-$7FFF
         else if (a == "--stats") stats_flag = "1";
         else if (a == "--cheat") cheat_codes.push_back(next());
         else if (a == "--cheat-file") cheat_file = next();
@@ -306,6 +308,25 @@ int main(int argc, char** argv) {
         if (rf) {
             std::vector<u8> vram = nes_render_nt_bottom(nes);
             fwrite(vram.data(), 1, vram.size(), rf);
+            fclose(rf);
+        }
+    }
+
+    if (!dump_nt.empty()) {
+        FILE* rf = fopen(dump_nt.c_str(), "wb");
+        if (rf) {
+            // raw 4KB: physical pages 0-3, 1KB each (bypasses mirroring)
+            const auto& raw = nes.ppu().nametables_raw();
+            fwrite(raw.data(), 1, raw.size(), rf);
+            fclose(rf);
+        }
+    }
+
+    if (!dump_wram.empty()) {
+        FILE* rf = fopen(dump_wram.c_str(), "wb");
+        if (rf) {
+            const std::vector<u8>& w = nes.cart().prg_ram_ref();
+            fwrite(w.data(), 1, w.size(), rf);
             fclose(rf);
         }
     }

@@ -59,7 +59,15 @@ u8 Bus::cpu_read(u16 addr) {
 void Bus::cpu_write(u16 addr, u8 v) {
     addr &= 0xFFFF;
 
-    if (addr < 0x2000) { m_ram[addr & 0x7FF] = v; return; }
+    if (addr < 0x2000) {
+        if (addr == 0x0100 && getenv("NES_S0100_DEBUG")) {
+            static FILE* f = nullptr;
+            static unsigned long n = 0;
+            if (!f) f = fopen("s0100.log", "w");
+            if (f) fprintf(f, "W #%lu val=%02X\n", ++n, v);
+        }
+        m_ram[addr & 0x7FF] = v; return;
+    }
     if (addr < 0x4000) {
         u8 r = addr & 7;
         m_ppu->cpu_write(r, v);

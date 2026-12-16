@@ -258,7 +258,7 @@ u32 CPU::step() {
         static long op_dbg_left = -1;
         static FILE* op_dbg_f = nullptr;
         if (op_dbg_left < 0) op_dbg_left = 0;
-        if (op_dbg_left == 0 && PC >= 0xA0A0 && PC <= 0xA0B8) op_dbg_left = 30000;
+        if (op_dbg_left == 0 && PC >= 0x9F40 && PC <= 0x9F45) op_dbg_left = 60000;
         if (op_dbg_left > 0) {
             if (!op_dbg_f) op_dbg_f = fopen("optrace.log", "w");
             if (op_dbg_f && --op_dbg_left >= 0) {
