@@ -226,9 +226,7 @@ void CPU::do_interrupt(u16 vector, bool is_brk) {
 // -----------------------------------------------------------------------
 // Main decode
 // -----------------------------------------------------------------------
-u16 g_dbg_cpu_pc = 0;   // debug: PC of the instruction being executed
 u32 CPU::step() {
-    g_dbg_cpu_pc = PC;
     u64 cycles_at_start = total_cycles;
     if (halted) {
         idle();

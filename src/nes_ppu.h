@@ -33,15 +33,7 @@ public:
 
     // Current NMI output level (vblank flag AND nmi-enable); the core
     // performs edge detection once per CPU cycle.
-    // One NMI per vblank: once the edge has fired, stay low until the
-    // vblank flag clears. Games that toggle $2000 bit7 mid-vblank (the
-    // 64-in-1 SMB1 NMI handler disables and re-enables NMI around its
-    // work) would otherwise trigger a second, spurious NMI while the
-    // vblank flag is still set, running the handler mid-frame.
-    bool nmi_output() const {
-        return m_vblank_flag && (m_ctrl & 0x80) != 0 && !m_nmi_fired_this_vblank;
-    }
-    void note_nmi_fired() { m_nmi_fired_this_vblank = true; }
+    bool nmi_output() const { return m_vblank_flag && (m_ctrl & 0x80) != 0; }
 
     // Accessors
     Frame& frame() { return m_frame; }
@@ -59,10 +51,7 @@ public:
     void write_vram_direct(u16 addr, u8 v);
     u8  debug_mask() const { return m_mask; }
     u16 debug_v() const { return m_v; }
-    int debug_scanline() const { return m_scanline; }
-    int debug_dot() const { return m_dot; }
     u8  debug_nt_byte(u16 nt_addr) { return nt_read(nt_addr); }
-    const std::array<u8, 4096>& nametables_raw() const { return m_nametables; }
 
 private:
     Bus*    m_bus = nullptr;
@@ -78,9 +67,6 @@ private:
 
     u16 m_v = 0, m_t = 0;
     u8  m_fine_x = 0;
-    u8  m_fine_x_latched = 0; // fine-X snapshot taken at each scanline start:
-                              // a mid-line $2005 write (scroll update) must
-                              // not shift the remaining pixels of the line
 
     // --- counters ------------------------------------------------------
     int m_scanline = 0;  // 0..261
@@ -91,7 +77,6 @@ private:
     bool m_sprite0_hit = false;
     bool m_sprite_overflow = false;
     bool m_nmi_edge_prev = false;
-    bool m_nmi_fired_this_vblank = false;
 
     // --- background pipeline -------------------------------------------
     u16 m_bg_shift_lo = 0, m_bg_shift_hi = 0;

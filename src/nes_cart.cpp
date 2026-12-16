@@ -405,12 +405,9 @@ void Mapper4::cpu_write(u16 addr, u8 v) {
                             (unsigned long long)++dbg_seq);
             }
             break;
-        case 1: // $A000-$BFFE (even): no function on MMC3/MMC6 (TxSROM only
-                // has a mirroring register here — SMB3's script VM writes
-                // $A000=$01 at level entry, which must be ignored, or the
-                // status-bar page at $2800 lands on the level page);
-                // (odd): PRG RAM protect
-            if ((addr & 1) != 0) {
+        case 1: // $A000-$BFFE (even): mirroring; (odd): PRG RAM protect
+            if ((addr & 1) == 0) m_mirroring = v & 1;
+            else {
                 // MMC3 $A001: bit7 = WRAM enabled, bit6 = write protect.
                 m_prg_ram_enabled  = (v & 0x80) != 0;
                 m_prg_ram_writable = (v & 0x40) == 0;

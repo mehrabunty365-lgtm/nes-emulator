@@ -123,13 +123,7 @@ void Bus::tick_one_cycle() {
 
     // NMI edge detection.
     bool nmi = m_ppu->nmi_output();
-    static bool dbg_nmi = getenv("NES_NMIEDGE_DEBUG") != nullptr;
-    if (dbg_nmi && nmi && !m_nmi_prev)
-        fprintf(stderr, "NMIEDGE sl%d dot%d\n", m_ppu->debug_scanline(), m_ppu->debug_dot());
-    if (nmi && !m_nmi_prev && m_nmi_callback) {
-        m_nmi_callback();
-        m_ppu->note_nmi_fired();
-    }
+    if (nmi && !m_nmi_prev && m_nmi_callback) m_nmi_callback();
     m_nmi_prev = nmi;
 }
 

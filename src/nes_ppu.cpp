@@ -139,12 +139,6 @@ void PPU::cpu_write(u16 addr, u8 v) {
                 if (dbg_io && m_scanline < 240 && m_scanline > 0)
                     fprintf(stderr, "W0 f%llu sl%d dot%d %02X\n",
                             (unsigned long long)frame_count, m_scanline, m_dot, v);
-                extern u16 g_dbg_cpu_pc;
-                static bool dbg_w0 = getenv("NES_W0PC_DEBUG") != nullptr;
-                if (dbg_w0 && m_scanline < 240 && m_scanline > 0)
-                    fprintf(stderr, "W0PC f%llu sl%d dot%d %02X pc=%04X\n",
-                            (unsigned long long)frame_count, m_scanline, m_dot,
-                            v, g_dbg_cpu_pc);
             }
             m_ctrl = v;
             m_t = u16((m_t & 0x73FF) | ((v & 3) << 10)); // nametable select
@@ -230,11 +224,6 @@ void PPU::fetch_at() {
 }
 
 void PPU::fetch_pattern_lo() {
-    static bool dbg_pat = getenv("NES_PAT_DEBUG") != nullptr;
-    if (dbg_pat && m_scanline < 40 && (m_dot & 7) == 5)
-        fprintf(stderr, "PAT f%llu sl%d tile=%02X v=%04X ctrl=%02X addr=%04X\n",
-                (unsigned long long)frame_count, m_scanline, m_nt_byte,
-                m_v, m_ctrl, bg_pattern_addr(m_nt_byte, u8(m_v >> 12)));
     m_pat_lo = m_cart->chr_read(bg_pattern_addr(m_nt_byte, u8(m_v >> 12)));
 }
 void PPU::fetch_pattern_hi() {
@@ -242,11 +231,6 @@ void PPU::fetch_pattern_hi() {
 }
 
 void PPU::reload_shifters() {
-    static bool dbg_rl = getenv("NES_RL_DEBUG") != nullptr;
-    if (dbg_rl && m_scanline >= 16 && m_scanline < 40)
-        fprintf(stderr, "RL f%llu sl%d dot%d lo=%02X hi=%02X nt=%02X\n",
-                (unsigned long long)frame_count, m_scanline, m_dot,
-                m_pat_lo, m_pat_hi, m_nt_byte);
     m_bg_shift_lo = u16((m_bg_shift_lo & 0xFF00) | m_pat_lo);
     m_bg_shift_hi = u16((m_bg_shift_hi & 0xFF00) | m_pat_hi);
     m_at_shift_lo = u16((m_at_shift_lo & 0xFF00) | ((m_at_byte & 1) ? 0xFF : 0x00));
@@ -365,15 +349,9 @@ void PPU::render_pixel() {
     // Background pixel from shifters.
     u8 bg_pix = 0, bg_pal = 0;
     if (!bg_clipped) {
-        static bool dbg_px = getenv("NES_PX_DEBUG") != nullptr;
-        if (dbg_px && y >= 24 && y < 32 && x >= 152 && x <= 158)
-            fprintf(stderr, "PX y%d x%d lo=%04X hi=%04X fx=%d pix=%d\n",
-                    y, x, m_bg_shift_lo, m_bg_shift_hi, m_fine_x_latched,
-                    u8(((m_bg_shift_lo & (0x8000 >> m_fine_x_latched)) ? 1 : 0) |
-                       ((m_bg_shift_hi & (0x8000 >> m_fine_x_latched)) ? 2 : 0)));
-        u16 bit = u16(0x8000 >> (m_fine_x_latched + x % 8));
+        u16 bit = u16(0x8000 >> (m_fine_x + x % 8));
         // Standard 16-bit shifter: take bit 15 - fine_x.
-        u16 mask = u16(0x8000 >> m_fine_x_latched);
+        u16 mask = u16(0x8000 >> m_fine_x);
         bg_pix = u8(((m_bg_shift_lo & mask) ? 1 : 0) | ((m_bg_shift_hi & mask) ? 2 : 0));
         bg_pal = u8(((m_at_shift_lo & mask) ? 1 : 0) | ((m_at_shift_hi & mask) ? 2 : 0));
         (void)bit;
@@ -433,10 +411,7 @@ void PPU::tick() {
     m_dot_total++;
 
     // --- VBlank flag and NMI -------------------------------------------
-    if (m_scanline == 241 && m_dot == 1) {
-        m_vblank_flag = true;
-        m_nmi_fired_this_vblank = false;
-    }
+    if (m_scanline == 241 && m_dot == 1) { m_vblank_flag = true; }
     if (m_scanline == 261 && m_dot == 1) {
         m_vblank_flag = false;
         m_sprite0_hit = false;
@@ -450,11 +425,6 @@ void PPU::tick() {
 
     if (render_line) {
         bool rend = rendering_enabled();
-
-        // Latch fine-X once per line: $2005 writes during the line (the
-        // 64-in-1 SMB1 NMI handler updates the scroll mid-frame) affect
-        // only the next line, like real hardware.
-        if (m_dot == 1) m_fine_x_latched = m_fine_x;
 
         // Background pipeline. Shifters advance at dots 2-257 and 321-337;
         // the pixel at x = dot-1 reads the POST-shift state (so pixel 0 at
