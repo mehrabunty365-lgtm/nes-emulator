@@ -1,0 +1,4 @@
+// Top-level build file. Requires Android Gradle Plugin 8.x (Gradle 8.x).
+plugins {
+    id 'com.android.application' version '8.2.2' apply false
+}
